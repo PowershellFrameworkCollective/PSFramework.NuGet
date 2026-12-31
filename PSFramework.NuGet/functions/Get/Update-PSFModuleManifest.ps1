@@ -564,7 +564,8 @@
 	process {
 		$killIt = $ErrorActionPreference -eq 'Stop'
 
-		$ast = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$null, [ref]$null)
+		$manifestPath = Resolve-PSFPath -Path $Path -Provider FileSystem -SingleItem
+		$ast = [System.Management.Automation.Language.Parser]::ParseFile($manifestPath, [ref]$null, [ref]$null)
 
 		$mainHash = $ast.FindAll({
 				$args[0] -is [System.Management.Automation.Language.HashtableAst] -and
@@ -573,7 +574,7 @@
 			}, $true)
 
 		if (-not $mainHash) {
-			Stop-PSFFunction -String 'Update-PSFModuleManifest.Error.BadManifest' -StringValues (Get-Item -Path $Path).BaseName, $Path -Cmdlet $Cmdlet -EnableException $killIt -Continue:$Continue
+			Stop-PSFFunction -String 'Update-PSFModuleManifest.Error.BadManifest' -StringValues (Get-Item -LiteralPath $manifestPath).BaseName, $Path -Cmdlet $Cmdlet -EnableException $killIt -Continue:$Continue
 			return
 		}
 
@@ -605,6 +606,6 @@
 		#endregion PrivateData Content
 
 		if ($PassThru) { $ast.Extent.Text }
-		else { $ast.Extent.Text | Set-Content -Path $Path }
+		else { $ast.Extent.Text | Set-Content -LiteralPath $manifestPath }
 	}
 }
